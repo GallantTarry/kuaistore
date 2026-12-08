@@ -1,0 +1,55 @@
+{
+  "name": "kuaistore",
+  "version": "1.0.0",
+  "description": "Zero-dependency universal KV & binary storage (IndexedDB -> localStorage -> Memory) with TTL, namespaces, and snapshots.",
+  "type": "module",
+  "main": "./kuaistore.js",
+  "module": "./kuaistore.js",
+  "types": "./kuaistore.d.ts",
+  "jsdelivr": "./kuaistore.min.js",
+  "unpkg": "./kuaistore.min.js",
+  "exports": {
+    ".": {
+      "types": "./kuaistore.d.ts",
+      "default": "./kuaistore.js"
+    },
+    "./min": {
+      "types": "./kuaistore.d.ts",
+      "default": "./kuaistore.min.js"
+    }
+  },
+  "files": [
+    "kuaistore.js",
+    "kuaistore.min.js",
+    "kuaistore.d.ts",
+    "README.md",
+    "README.zh-CN.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "build": "npx --yes esbuild kuaistore.js --minify --format=esm --outfile=kuaistore.min.js"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/GallantTarry/kuaistore.git"
+  },
+  "homepage": "https://github.com/GallantTarry/kuaistore#readme",
+  "bugs": {
+    "url": "https://github.com/GallantTarry/kuaistore/issues"
+  },
+  "keywords": [
+    "indexeddb",
+    "storage",
+    "localstorage",
+    "key-value",
+    "binary",
+    "ttl",
+    "zero-dependency",
+    "esm",
+    "typescript",
+    "browser"
+  ],
+  "author": "TuKuai",
+  "license": "MIT",
+  "sideEffects": false
+}

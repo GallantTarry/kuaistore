@@ -1,0 +1,803 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>kuaistore v1.0.0 — Universal KV & Binary Storage Workbench</title>
+    <style>
+        :root {
+            --bg: #08090c;
+            --surface: rgba(20, 22, 27, 0.78);
+            --surface-strong: rgba(15, 17, 22, 0.94);
+            --stage: rgba(10, 12, 16, 0.62);
+            --border: rgba(16, 185, 129, 0.3);
+            --border-subtle: rgba(255, 255, 255, 0.08);
+            --text: #f4f4f5;
+            --muted: #9ca3af;
+            --accent: #10b981;
+            --accent-2: #38bdf8;
+            --grad: linear-gradient(135deg, #10b981, #06b6d4, #3b82f6);
+            --glow: rgba(16, 185, 129, 0.22);
+            --danger: #f43f5e;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+
+        body {
+            min-height: 100vh;
+            background-color: var(--bg);
+            background-image:
+                    radial-gradient(ellipse 65% 45% at 15% 0%, rgba(16, 185, 129, 0.16), transparent 70%),
+                    radial-gradient(ellipse 60% 45% at 88% 10%, rgba(59, 130, 246, 0.14), transparent 70%),
+                    radial-gradient(rgba(255, 255, 255, 0.07) 1px, transparent 1px);
+            background-size: 100% 100%, 100% 100%, 26px 26px;
+            background-attachment: fixed;
+            color: var(--text);
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Inter", "PingFang SC", "Microsoft YaHei", sans-serif;
+            line-height: 1.6;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        .navbar {
+            position: sticky;
+            top: 0;
+            z-index: 40;
+            backdrop-filter: blur(20px) saturate(160%);
+            -webkit-backdrop-filter: blur(20px) saturate(160%);
+            background: var(--surface);
+            border-bottom: 1px solid var(--border-subtle);
+        }
+
+        .nav-inner {
+            max-width: 1040px;
+            margin: 0 auto;
+            padding: 12px 24px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 16px;
+        }
+
+        .brand {
+            display: inline-flex;
+            align-items: center;
+            gap: 10px;
+            color: var(--text);
+            text-decoration: none;
+            font-weight: 800;
+            font-size: 17px;
+        }
+
+        .brand-dot {
+            width: 11px;
+            height: 11px;
+            border-radius: 50%;
+            background: var(--grad);
+            box-shadow: 0 0 14px var(--accent);
+        }
+
+        .badge {
+            font-size: 11px;
+            font-weight: 600;
+            padding: 2px 8px;
+            border-radius: 999px;
+            border: 1px solid var(--border);
+            color: var(--accent);
+        }
+
+        .nav-right {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .lang-switch {
+            display: inline-flex;
+            padding: 3px;
+            border-radius: 999px;
+            background: var(--stage);
+            border: 1px solid var(--border-subtle);
+        }
+
+        .lang-btn {
+            border: none;
+            background: transparent;
+            color: var(--muted);
+            font-size: 12px;
+            font-weight: 600;
+            padding: 4px 10px;
+            border-radius: 999px;
+            cursor: pointer;
+        }
+
+        .lang-btn.active {
+            background: var(--grad);
+            color: #fff;
+        }
+
+        .pill-link {
+            padding: 6px 13px;
+            border-radius: 999px;
+            border: 1px solid var(--border-subtle);
+            background: rgba(255, 255, 255, 0.04);
+            color: var(--text);
+            text-decoration: none;
+            font-size: 13px;
+            font-weight: 600;
+            transition: all 0.2s ease;
+        }
+
+        .pill-link:hover {
+            border-color: var(--border);
+            box-shadow: 0 0 16px var(--glow);
+        }
+
+        main {
+            max-width: 1040px;
+            margin: 0 auto;
+            padding: 48px 24px 80px;
+        }
+
+        .hero {
+            text-align: center;
+            margin-bottom: 36px;
+        }
+
+        .hero-eyebrow {
+            display: inline-block;
+            padding: 5px 14px;
+            border-radius: 999px;
+            background: var(--surface);
+            border: 1px solid var(--border);
+            color: var(--accent);
+            font-size: 12px;
+            font-weight: 600;
+            letter-spacing: 0.6px;
+            margin-bottom: 16px;
+        }
+
+        .hero h1 {
+            font-size: clamp(2rem, 4.8vw, 3.1rem);
+            font-weight: 800;
+            letter-spacing: -0.025em;
+            margin-bottom: 12px;
+        }
+
+        .grad-text {
+            background: var(--grad);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+        }
+
+        .hero p {
+            max-width: 640px;
+            margin: 0 auto;
+            color: var(--muted);
+            font-size: 15px;
+        }
+
+        .stats-bar {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 12px;
+            margin-bottom: 24px;
+        }
+
+        .stat {
+            padding: 16px 18px;
+            border-radius: 16px;
+            background: var(--surface);
+            border: 1px solid var(--border-subtle);
+        }
+
+        .stat-label {
+            font-size: 12px;
+            color: var(--muted);
+            margin-bottom: 4px;
+        }
+
+        .stat-value {
+            font-size: 18px;
+            font-weight: 700;
+            font-family: ui-monospace, SFMono-Regular, "JetBrains Mono", Menlo, Consolas, monospace;
+            color: var(--text);
+        }
+
+        .grid {
+            display: grid;
+            grid-template-columns: 1fr 1.25fr;
+            gap: 20px;
+            align-items: start;
+        }
+
+        .card {
+            padding: 24px;
+            border-radius: 20px;
+            background: var(--surface);
+            border: 1px solid var(--border-subtle);
+            backdrop-filter: blur(20px);
+        }
+
+        .card-title {
+            font-size: 17px;
+            font-weight: 700;
+            margin-bottom: 16px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        .field {
+            margin-bottom: 14px;
+        }
+
+        .field label {
+            display: block;
+            font-size: 12.5px;
+            font-weight: 600;
+            color: var(--muted);
+            margin-bottom: 6px;
+        }
+
+        .input, .select, .textarea {
+            width: 100%;
+            background: var(--stage);
+            border: 1px solid var(--border-subtle);
+            border-radius: 10px;
+            padding: 9px 12px;
+            color: var(--text);
+            font-size: 13.5px;
+            font-family: inherit;
+            outline: none;
+            transition: border-color 0.2s ease;
+        }
+
+        .textarea {
+            min-height: 92px;
+            resize: vertical;
+            font-family: ui-monospace, SFMono-Regular, "JetBrains Mono", Menlo, Consolas, monospace;
+            font-size: 12.5px;
+        }
+
+        .input:focus, .select:focus, .textarea:focus {
+            border-color: var(--border);
+        }
+
+        .row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+        }
+
+        .btn-row {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-top: 12px;
+        }
+
+        .btn {
+            padding: 8px 14px;
+            border-radius: 10px;
+            border: 1px solid var(--border-subtle);
+            background: var(--stage);
+            color: var(--text);
+            font-size: 13px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .btn:hover {
+            border-color: var(--border);
+            color: var(--accent);
+        }
+
+        .btn-primary {
+            background: var(--grad);
+            border-color: transparent;
+            color: #fff;
+        }
+
+        .btn-primary:hover {
+            color: #fff;
+            box-shadow: 0 6px 20px var(--glow);
+            transform: translateY(-1px);
+        }
+
+        .btn-danger:hover {
+            border-color: rgba(244, 63, 94, 0.5);
+            color: var(--danger);
+        }
+
+        .entry-list {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .entry {
+            padding: 12px 14px;
+            border-radius: 12px;
+            background: var(--stage);
+            border: 1px solid var(--border-subtle);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+        }
+
+        .entry-meta {
+            min-width: 0;
+            flex: 1;
+        }
+
+        .entry-key {
+            font-family: ui-monospace, SFMono-Regular, "JetBrains Mono", Menlo, Consolas, monospace;
+            font-size: 13.5px;
+            font-weight: 700;
+            word-break: break-all;
+        }
+
+        .entry-sub {
+            font-size: 12px;
+            color: var(--muted);
+            margin-top: 3px;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+
+        .chip {
+            padding: 1px 7px;
+            border-radius: 6px;
+            background: rgba(16, 185, 129, 0.14);
+            color: var(--accent);
+            font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+            font-size: 11px;
+        }
+
+        .empty {
+            padding: 36px 16px;
+            text-align: center;
+            color: var(--muted);
+            font-size: 13.5px;
+            border: 1px dashed var(--border-subtle);
+            border-radius: 12px;
+        }
+
+        .toast {
+            position: fixed;
+            bottom: 26px;
+            left: 50%;
+            transform: translateX(-50%) translateY(16px);
+            padding: 10px 18px;
+            border-radius: 999px;
+            background: var(--surface-strong);
+            border: 1px solid var(--border);
+            color: var(--text);
+            font-size: 13px;
+            font-weight: 600;
+            opacity: 0;
+            pointer-events: none;
+            transition: all 0.25s ease;
+            z-index: 100;
+        }
+
+        .toast.show {
+            opacity: 1;
+            transform: translateX(-50%) translateY(0);
+        }
+
+        footer {
+            text-align: center;
+            margin-top: 40px;
+            font-size: 13px;
+            color: var(--muted);
+        }
+
+        footer a {
+            color: var(--accent);
+            text-decoration: none;
+        }
+
+        @media (max-width: 820px) {
+            .stats-bar { grid-template-columns: repeat(2, 1fr); }
+            .grid { grid-template-columns: 1fr; }
+        }
+    </style>
+</head>
+<body>
+<nav class="navbar">
+    <div class="nav-inner">
+        <a class="brand" href="#">
+            <span class="brand-dot"></span>
+            <span>kuaistore</span>
+            <span class="badge">v1.0.0</span>
+        </a>
+        <div class="nav-right">
+            <div class="lang-switch">
+                <button class="lang-btn active" data-lang="en" type="button">EN</button>
+                <button class="lang-btn" data-lang="zh" type="button">中文</button>
+            </div>
+            <a class="pill-link" href="https://www.npmjs.com/package/kuaistore" target="_blank" rel="noopener">npm</a>
+            <a class="pill-link" href="https://github.com/GallantTarry/kuaistore" target="_blank" rel="noopener">GitHub</a>
+        </div>
+    </div>
+</nav>
+
+<main>
+    <section class="hero">
+        <div class="hero-eyebrow" data-i18n="eyebrow">IO / KUAISTORE · ZERO DEPENDENCIES</div>
+        <h1><span class="grad-text">kuaistore</span> <span data-i18n="heroTitle">Storage Workbench</span></h1>
+        <p data-i18n="heroDesc">Universal KV & binary storage backed by IndexedDB, localStorage, and Memory fallback. Test JSON, binary save files, TTL expiration, and portable snapshots live.</p>
+    </section>
+
+    <section class="stats-bar">
+        <div class="stat">
+            <div class="stat-label" data-i18n="statDriver">Active Driver</div>
+            <div class="stat-value" id="statDriver">—</div>
+        </div>
+        <div class="stat">
+            <div class="stat-label" data-i18n="statNamespace">Namespace</div>
+            <div class="stat-value" id="statNs">demo-vault</div>
+        </div>
+        <div class="stat">
+            <div class="stat-label" data-i18n="statCount">Stored Keys</div>
+            <div class="stat-value" id="statCount">0</div>
+        </div>
+        <div class="stat">
+            <div class="stat-label" data-i18n="statQuota">Browser Usage</div>
+            <div class="stat-value" id="statQuota">—</div>
+        </div>
+    </section>
+
+    <section class="grid">
+        <!-- Write Panel -->
+        <div class="card">
+            <div class="card-title">
+                <span data-i18n="writeTitle">Write Entry</span>
+                <select class="select" id="driverSelect" style="width:auto; padding:5px 10px; font-size:12px;">
+                    <option value="auto">driver: auto</option>
+                    <option value="idb">driver: idb</option>
+                    <option value="local">driver: local</option>
+                    <option value="memory">driver: memory</option>
+                </select>
+            </div>
+
+            <div class="row">
+                <div class="field">
+                    <label data-i18n="labelKey">Key</label>
+                    <input class="input" id="keyInput" value="emerald:slot1" />
+                </div>
+                <div class="field">
+                    <label data-i18n="labelTtl">TTL (Expiration)</label>
+                    <select class="select" id="ttlSelect">
+                        <option value="">No expiry</option>
+                        <option value="10000">10 seconds</option>
+                        <option value="60000">1 minute</option>
+                        <option value="3600000">1 hour</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="field">
+                <label data-i18n="labelValue">JSON or Text Value</label>
+                <textarea class="textarea" id="valueInput">{"game":"Pokemon Emerald","level":42,"badges":6}</textarea>
+            </div>
+
+            <div class="btn-row">
+                <button class="btn btn-primary" id="saveTextBtn" type="button" data-i18n="btnSave">Save JSON / Text</button>
+                <button class="btn" id="saveBinaryBtn" type="button" data-i18n="btnBinary">Save 64KB Binary</button>
+                <input type="file" id="fileInput" style="display:none;" />
+                <button class="btn" id="pickFileBtn" type="button" data-i18n="btnFile">Store Local File</button>
+            </div>
+        </div>
+
+        <!-- Inspector Panel -->
+        <div class="card">
+            <div class="card-title">
+                <span data-i18n="vaultTitle">Live Vault Inspector</span>
+                <div class="btn-row" style="margin-top:0;">
+                    <button class="btn" id="pruneBtn" type="button" data-i18n="btnPrune">Prune</button>
+                    <button class="btn" id="exportBtn" type="button" data-i18n="btnExport">Export JSON</button>
+                    <input type="file" id="importInput" accept="application/json" style="display:none;" />
+                    <button class="btn" id="importBtn" type="button" data-i18n="btnImport">Import</button>
+                    <button class="btn btn-danger" id="clearBtn" type="button" data-i18n="btnClear">Clear</button>
+                </div>
+            </div>
+
+            <div class="entry-list" id="entryList"></div>
+        </div>
+    </section>
+
+    <footer>
+        MIT License © 2026 <a href="https://github.com/GallantTarry/kuaistore" target="_blank" rel="noopener">GallantTarry / kuaistore</a> ·
+        <a href="#" id="persistBtn" data-i18n="reqPersist">Request Persistent Storage</a>
+    </footer>
+</main>
+
+<div class="toast" id="toast"></div>
+
+<script type="module">
+    import { createStore, persist, estimate } from './kuaistore.js';
+
+    const i18n = {
+        en: {
+            eyebrow: 'IO / KUAISTORE · ZERO DEPENDENCIES',
+            heroTitle: 'Storage Workbench',
+            heroDesc: 'Universal KV & binary storage backed by IndexedDB, localStorage, and Memory fallback. Test JSON, binary save files, TTL expiration, and portable snapshots live.',
+            statDriver: 'Active Driver',
+            statNamespace: 'Namespace',
+            statCount: 'Stored Keys',
+            statQuota: 'Browser Usage',
+            writeTitle: 'Write Entry',
+            labelKey: 'Key',
+            labelTtl: 'TTL (Expiration)',
+            labelValue: 'JSON or Text Value',
+            btnSave: 'Save JSON / Text',
+            btnBinary: 'Save 64KB Binary',
+            btnFile: 'Store Local File',
+            vaultTitle: 'Live Vault Inspector',
+            btnPrune: 'Prune',
+            btnExport: 'Export JSON',
+            btnImport: 'Import',
+            btnClear: 'Clear',
+            reqPersist: 'Request Persistent Storage',
+            empty: 'Vault is empty. Write a key or drop a binary save on the left.',
+            saved: 'Saved',
+            deleted: 'Deleted',
+            cleared: 'Namespace cleared',
+            pruned: 'Expired keys pruned',
+            exported: 'Snapshot exported',
+            imported: 'Snapshot imported'
+        },
+        zh: {
+            eyebrow: 'IO / KUAISTORE · 零依赖通用存储',
+            heroTitle: '本地存储工作台',
+            heroDesc: '基于 IndexedDB → localStorage → Memory 自动降级的通用键值与二进制存储库，可直接体验 JSON、二进制游戏存档、TTL 过期与一键快照迁移。',
+            statDriver: '当前驱动',
+            statNamespace: '命名空间',
+            statCount: '已存键数',
+            statQuota: '浏览器占用',
+            writeTitle: '写入数据',
+            labelKey: '键名 (Key)',
+            labelTtl: '过期时间 (TTL)',
+            labelValue: 'JSON 或文本内容',
+            btnSave: '保存 JSON / 文本',
+            btnBinary: '写入 64KB 二进制',
+            btnFile: '存入本地文件',
+            vaultTitle: '实时存储检视器',
+            btnPrune: '清理过期',
+            btnExport: '导出快照',
+            btnImport: '导入快照',
+            btnClear: '清空',
+            reqPersist: '申请浏览器持久化防清理权限',
+            empty: '当前命名空间为空，可在左侧写入数据或存入二进制文件测试。',
+            saved: '已写入',
+            deleted: '已删除',
+            cleared: '已清空当前命名空间',
+            pruned: '已清理过期条目',
+            exported: '已导出快照 JSON',
+            imported: '已导入快照'
+        }
+    };
+
+    let lang = 'en';
+    let vault = createStore({ name: 'demo-vault', driver: 'auto' });
+
+    const toastEl = document.getElementById('toast');
+    let toastTimer = null;
+    const toast = (msg) => {
+        toastEl.textContent = msg;
+        toastEl.classList.add('show');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => toastEl.classList.remove('show'), 2200);
+    };
+
+    const formatBytes = (n) => {
+        if (n < 1024) return `${n} B`;
+        if (n < 1024 * 1024) return `${(n / 1024).toFixed(1)} KB`;
+        return `${(n / 1024 / 1024).toFixed(2)} MB`;
+    };
+
+    const describeValue = (v) => {
+        if (v instanceof Uint8Array) return { type: 'Uint8Array', size: formatBytes(v.byteLength) };
+        if (v instanceof ArrayBuffer) return { type: 'ArrayBuffer', size: formatBytes(v.byteLength) };
+        if (typeof Blob !== 'undefined' && v instanceof Blob) {
+            return { type: `Blob (${v.type || 'bin'})`, size: formatBytes(v.size) };
+        }
+        if (typeof v === 'string') return { type: 'String', size: formatBytes(new TextEncoder().encode(v).length) };
+        const str = JSON.stringify(v);
+        return { type: 'JSON', size: formatBytes(new TextEncoder().encode(str || '').length) };
+    };
+
+    const refresh = async () => {
+        const [meta, entries, est] = await Promise.all([vault.info(), vault.entries(), estimate()]);
+        document.getElementById('statDriver').textContent = meta.driver;
+        document.getElementById('statNs').textContent = meta.name;
+        document.getElementById('statCount').textContent = String(meta.count);
+        document.getElementById('statQuota').textContent = est ? formatBytes(est.usage) : 'N/A';
+
+        const listEl = document.getElementById('entryList');
+        listEl.innerHTML = '';
+
+        if (!entries.length) {
+            const empty = document.createElement('div');
+            empty.className = 'empty';
+            empty.textContent = i18n[lang].empty;
+            listEl.appendChild(empty);
+            return;
+        }
+
+        for (const [key, value] of entries) {
+            const desc = describeValue(value);
+            const row = document.createElement('div');
+            row.className = 'entry';
+
+            const metaDiv = document.createElement('div');
+            metaDiv.className = 'entry-meta';
+
+            const keyDiv = document.createElement('div');
+            keyDiv.className = 'entry-key';
+            keyDiv.textContent = key;
+
+            const subDiv = document.createElement('div');
+            subDiv.className = 'entry-sub';
+            const chip = document.createElement('span');
+            chip.className = 'chip';
+            chip.textContent = desc.type;
+            const sizeSpan = document.createElement('span');
+            sizeSpan.textContent = desc.size;
+            subDiv.append(chip, sizeSpan);
+
+            metaDiv.append(keyDiv, subDiv);
+
+            const actions = document.createElement('div');
+            actions.className = 'btn-row';
+            actions.style.marginTop = '0';
+
+            const viewBtn = document.createElement('button');
+            viewBtn.className = 'btn';
+            viewBtn.type = 'button';
+            viewBtn.textContent = lang === 'zh' ? '查看' : 'Read';
+            viewBtn.onclick = async () => {
+                const val = await vault.get(key);
+                if (val instanceof Uint8Array || val instanceof ArrayBuffer) {
+                    const bytes = val instanceof Uint8Array ? val : new Uint8Array(val);
+                    toast(`${key}: ${formatBytes(bytes.byteLength)} (${Array.from(bytes.slice(0, 6)).join(', ')}...)`);
+                } else if (val instanceof Blob) {
+                    toast(`${key}: Blob ${formatBytes(val.size)} (${val.type})`);
+                } else {
+                    document.getElementById('keyInput').value = key;
+                    document.getElementById('valueInput').value =
+                        typeof val === 'string' ? val : JSON.stringify(val, null, 2);
+                    toast(`${key} → loaded into editor`);
+                }
+            };
+
+            const delBtn = document.createElement('button');
+            delBtn.className = 'btn btn-danger';
+            delBtn.type = 'button';
+            delBtn.textContent = '×';
+            delBtn.onclick = async () => {
+                await vault.del(key);
+                toast(`${i18n[lang].deleted}: ${key}`);
+                refresh();
+            };
+
+            actions.append(viewBtn, delBtn);
+            row.append(metaDiv, actions);
+            listEl.appendChild(row);
+        }
+    };
+
+    const getTtlOpt = () => {
+        const v = document.getElementById('ttlSelect').value;
+        return v ? { ttl: Number(v) } : {};
+    };
+
+    document.getElementById('saveTextBtn').onclick = async () => {
+        const key = document.getElementById('keyInput').value.trim();
+        const raw = document.getElementById('valueInput').value;
+        if (!key) return;
+        let val = raw;
+        try { val = JSON.parse(raw); } catch {}
+        await vault.set(key, val, getTtlOpt());
+        toast(`${i18n[lang].saved}: ${key}`);
+        refresh();
+    };
+
+    document.getElementById('saveBinaryBtn').onclick = async () => {
+        const key = document.getElementById('keyInput').value.trim() || 'save-state.bin';
+        const buf = new Uint8Array(65536);
+        crypto.getRandomValues(buf);
+        await vault.set(key, buf, getTtlOpt());
+        toast(`${i18n[lang].saved}: ${key} (64 KB Uint8Array)`);
+        refresh();
+    };
+
+    const fileInput = document.getElementById('fileInput');
+    document.getElementById('pickFileBtn').onclick = () => fileInput.click();
+    fileInput.onchange = async (e) => {
+        const file = e.target.files[0];
+        e.target.value = '';
+        if (!file) return;
+        const key = `file:${file.name}`;
+        await vault.set(key, file, getTtlOpt());
+        toast(`${i18n[lang].saved}: ${key}`);
+        refresh();
+    };
+
+    document.getElementById('driverSelect').onchange = (e) => {
+        vault = createStore({ name: 'demo-vault', driver: e.target.value });
+        refresh();
+    };
+
+    document.getElementById('pruneBtn').onclick = async () => {
+        const n = await vault.prune();
+        toast(`${i18n[lang].pruned}: ${n}`);
+        refresh();
+    };
+
+    document.getElementById('exportBtn').onclick = async () => {
+        const snap = await vault.exportAll();
+        const blob = new Blob([JSON.stringify(snap, null, 2)], { type: 'application/json' });
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = `kuaistore-${snap.name}.json`;
+        a.click();
+        setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+        toast(`${i18n[lang].exported} (${snap.entries.length})`);
+    };
+
+    const importInput = document.getElementById('importInput');
+    document.getElementById('importBtn').onclick = () => importInput.click();
+    importInput.onchange = async (e) => {
+        const file = e.target.files[0];
+        e.target.value = '';
+        if (!file) return;
+        try {
+            const snap = JSON.parse(await file.text());
+            const res = await vault.importAll(snap);
+            toast(`${i18n[lang].imported}: +${res.imported} (${res.skipped} skipped)`);
+            refresh();
+        } catch (err) {
+            toast(err.message || 'Import failed');
+        }
+    };
+
+    document.getElementById('clearBtn').onclick = async () => {
+        await vault.clear();
+        toast(i18n[lang].cleared);
+        refresh();
+    };
+
+    document.getElementById('persistBtn').onclick = async (e) => {
+        e.preventDefault();
+        const granted = await persist();
+        toast(granted ? 'Persistent storage granted!' : 'Persistent storage denied or unsupported.');
+    };
+
+    const applyLang = (next) => {
+        lang = next;
+        document.documentElement.lang = next === 'zh' ? 'zh-CN' : 'en';
+        document.querySelectorAll('.lang-btn').forEach((b) => b.classList.toggle('active', b.dataset.lang === next));
+        document.querySelectorAll('[data-i18n]').forEach((el) => {
+            const k = el.dataset.i18n;
+            if (i18n[next][k]) el.textContent = i18n[next][k];
+        });
+        refresh();
+    };
+
+    document.querySelectorAll('.lang-btn').forEach((b) => {
+        b.onclick = () => applyLang(b.dataset.lang);
+    });
+
+    applyLang('en');
+</script>
+</body>
+</html>
