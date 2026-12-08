@@ -1,5 +1,5 @@
 /*!
- * 💾 kuaistore v1.0.0 (Zero-Dependency Universal KV & Binary Storage)
+ * kuaistore v1.0.0 (Zero-Dependency Universal KV & Binary Storage)
  * Copyright (c) 2026 TuKuai | Author: GallantTarry (TuKuai) | Licensed under the MIT License
  * SPDX-License-Identifier: MIT
  */
@@ -194,24 +194,26 @@ const openDatabase = (dbName) => {
         };
 
         req.onerror = () => {
-            dbCache.delete(dbName);
             reject(new KuaiStoreError('IDB_ERROR', 'IndexedDB open failed.', req.error));
         };
 
         req.onblocked = () => {
-            dbCache.delete(dbName);
             reject(new KuaiStoreError('IDB_ERROR', 'IndexedDB open was blocked by another connection.'));
         };
     });
 
     dbCache.set(dbName, promise);
+    promise.catch(() => {
+        if (dbCache.get(dbName) === promise) dbCache.delete(dbName);
+    });
     return promise;
 };
 
 const createIdbDriver = (namespace, dbName) => {
+    // encodeURIComponent never produces ':' (58) or ';' (59), ensuring collision-free ASCII key ranges.
     const nsEncoded = encodeURIComponent(namespace);
-    const prefix = `${nsEncoded}\x00`;
-    const upperBound = `${nsEncoded}\x01`;
+    const prefix = `${nsEncoded}:`;
+    const upperBound = `${nsEncoded};`;
     const toFullKey = (k) => `${prefix}${k}`;
     const toShortKey = (full) => full.slice(prefix.length);
 

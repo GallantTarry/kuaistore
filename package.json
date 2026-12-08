@@ -27,7 +27,7 @@
     "LICENSE"
   ],
   "scripts": {
-    "build": "npx --yes esbuild kuaistore.js --minify --format=esm --outfile=kuaistore.min.js"
+    "build": "npx --yes esbuild kuaistore.js --minify --format=esm --charset=ascii --outfile=kuaistore.min.js"
   },
   "repository": {
     "type": "git",
