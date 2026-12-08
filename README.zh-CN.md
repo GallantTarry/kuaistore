@@ -2,7 +2,7 @@
 
 [English](./README.md) | 简体中文
 
-> **零依赖通用键值 & 二进制存储库**——IndexedDB 优先，自动降级至 `localStorage` 与 `Memory`，内置 TTL 过期清理、命名空间隔离与一键快照迁移。
+> **像 `localStorage` 一样简单、却像本地数据库一样能打的零依赖前端存储库**——原生直存大体积二进制、内置过期时间（TTL）、多应用命名空间隔离、一键导出跨设备备份。
 
 [![npm version](https://img.shields.io/npm/v/kuaistore.svg)](https://www.npmjs.com/package/kuaistore)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](./LICENSE)
@@ -10,14 +10,26 @@
 
 ---
 
-## ✨ 特性
+## 🎯 它能用来做什么？（典型应用场景）
 
-* **二进制优先设计**：在 IndexedDB 中利用原生结构化克隆直接存储 `Uint8Array`、`ArrayBuffer`、`Blob`、`File`、`Date` 和 JSON，无 Base64 体积膨胀，适合游戏即时存档、离线媒体缓存等大容量场景。
-* **兼容 iOS WebKit**：写入 `Blob` / `File` 时底层自动转换为 `ArrayBuffer` + MIME 落盘、读取时还原，规避 Safari 与 iOS Chrome 中 IndexedDB 存 `Blob` 偶发失效的问题。
-* **三层驱动自动降级**：按 `IndexedDB` → `localStorage` → `Memory` 自动探测，在 Node.js / Next.js / Nuxt 服务端渲染或严格无痕沙箱中安全运行不报错。
-* **无冲突命名空间隔离**：通过 `createStore({ name })` 在同一域名下隔离多个应用或模块的数据，调用 `clear()` 互不影响，且不触发 IndexedDB 跨标签页版本升级阻塞。
-* **内置 TTL 与快照迁移**：支持毫秒级过期时间（`ttl`）、读取时惰性淘汰与 `prune()` 主动清扫；通过 `exportAll()` / `importAll()` 一键导出 JSON 备份，轻松跨设备恢复。
-* **完整 TypeScript 支持**：内置 `kuaistore.d.ts` 泛型类型声明，开箱即享智能提示。
+浏览器自带的 `localStorage` 只有约 5MB 且只能存字符串，而原生 `IndexedDB` 写起来又过于繁琐。**`kuaistore`** 就是为了解决这些真实开发痛点而生的：
+
+* **🎮 网页模拟器与 H5 游戏即时存档**：把几 MB 到几十 MB 的游戏内存快照（`Uint8Array` / `ArrayBuffer`）直接无损存进 IndexedDB，不走 Base64 不膨胀，还能一键导出 `.json` 备份换电脑/换手机继续玩。
+* **⚡ 接口响应与 AI 返回结果缓存（TTL）**：搭配 `fetch` 使用，把昂贵或慢速的接口数据本地缓存几分钟（`{ ttl: 300_000 }`），到期自动失效清理，少发重复请求。
+* **📝 离线草稿、网页画板与文件暂存**：本地保存长文编辑器草稿、画板图层或用户选中的本地 `File` / `Blob` 文件，刷新网页数据不丢，并针对 iOS Safari / iOS Chrome 的 WebKit 存储坑做了自动兼容。
+* **🎨 同域名多工具箱数据隔离**：如果你的个人网站下挂着播放器、模拟器、备忘录等多个小应用，用 `createStore({ name: 'music-app' })` 分开命名空间，各自 `clear()` 互不误删。
+* **🌐 SSR 与无痕模式防崩溃**：在 Next.js / Nuxt / VitePress 服务端渲染，或浏览器禁用本地存储的沙箱 iframe 中，自动降级至内存模式，绝不因为找不到 `localStorage` 而白屏报错。
+
+### 对比原生方案，省掉了什么麻烦？
+
+| 能力维度 | 原生 `localStorage` | 原生 `IndexedDB` | `kuaistore` |
+| :--- | :--- | :--- | :--- |
+| 上手成本 | 同步、写法简单 | 回调与事务极其繁琐 | 一行 `await store.set/get` |
+| 存储容量 | 约 5MB（仅字符串） | 通常数百 MB 起步 | 默认优先走 IndexedDB |
+| 二进制 / 文件存储 | 需手动转 Base64（体积 +33%） | 支持（但 iOS 存 `Blob` 有坑） | 原生直存 + iOS WebKit 自动兼容 |
+| 自动过期（TTL） | 不支持 | 不支持 | 内置 `ttl` + `prune()` |
+| 备份与换设备迁移 | 需手写遍历导出 | 极其麻烦 | 一行 `exportAll()` / `importAll()` |
+| SSR / 无痕沙箱 | 直接抛异常 | 部分环境被禁用 | 自动降级（`idb` → `local` → `memory`） |
 
 ---
 
@@ -33,7 +45,7 @@ npm install kuaistore
 
 ```html
 <script type="module">
-  import store, { createStore } from '[https://cdn.jsdelivr.net/npm/kuaistore@1/kuaistore.min.js](https://cdn.jsdelivr.net/npm/kuaistore@1/kuaistore.min.js)';
+  import store, { createStore } from 'https://cdn.jsdelivr.net/npm/kuaistore@1/kuaistore.min.js';
 
   await store.set('theme', 'dark');
   console.log(await store.get('theme'));
@@ -44,50 +56,49 @@ npm install kuaistore
 
 ## 📖 使用示例
 
-### 1. 基础读写与过期时间（TTL）
+### 1. 给接口数据或临时配置加过期时间（TTL）
 
 ```ts
 import store from 'kuaistore';
 
-// 写入普通对象或基础类型
-await store.set('profile', { name: 'TuKuai', role: 'developer' });
+// 本地缓存接口数据 10 分钟（单位：毫秒）
+await store.set('weather:nanjing', { temp: 18, sky: 'clear' }, { ttl: 600_000 });
 
-// 写入带 1 小时过期时间的数据（毫秒）
-await store.set('session', 'token-xyz', { ttl: 3600_000 });
+// 过期后读取会自动删除并返回 null
+const cached = await store.get<{ temp: number; sky: string }>('weather:nanjing');
 
-// 带泛型推导读取，支持缺失时的默认值
-const profile = await store.get<{ name: string }>('profile');
+// 读取不到或已过期时，直接返回第二个参数作为默认值
 const theme = await store.get('theme', 'dark');
 ```
 
-### 2. 独立命名空间与二进制存档
+### 2. 网页游戏 / 模拟器二进制即时存档
 
 ```ts
 import { createStore, persist } from 'kuaistore';
 
 const saves = createStore({
-  name: 'gba-saves', // 独立命名空间
+  name: 'gba-saves', // 独立命名空间，与其它模块隔离
   driver: 'auto',    // 'auto' | 'idb' | 'local' | 'memory'
 });
 
-// 原生直存二进制字节（在 IndexedDB 中无额外膨胀）
+// 原生直存二进制字节（在 IndexedDB 中零 Base64 膨胀）
 const snapshotBytes = new Uint8Array([0x53, 0x41, 0x56, 0x01]);
 await saves.set('pokemon-emerald:slot1', snapshotBytes);
 
 const loaded = await saves.get<Uint8Array>('pokemon-emerald:slot1');
 
-// 向浏览器申请持久化存储权限，降低长期未访问被清理的风险
+// 向浏览器申请持久化权限，降低长时间不访问被自动清理的概率
 await persist();
 ```
 
-### 3. 快照备份与跨设备恢复
+### 3. 一键备份与跨设备恢复
 
 ```ts
-// 导出当前命名空间全部未过期数据（自动编码二进制与剩余 TTL）
+// 导出当前命名空间全部有效数据（自动编码二进制、Blob 与剩余有效期）
 const snapshot = await saves.exportAll();
 const jsonBackup = JSON.stringify(snapshot);
 
-// 在新设备或清理缓存后一键恢复
+// 在新设备或清理浏览器缓存后一键还原
 const { imported, skipped } = await saves.importAll(JSON.parse(jsonBackup), {
   overwrite: true,
   clear: false,
