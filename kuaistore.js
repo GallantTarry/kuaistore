@@ -1,5 +1,5 @@
 /*!
- * kuaistore v1.0.0 (Zero-Dependency Universal KV & Binary Storage)
+ * kuaistore v1.0.1 (Zero-Dependency Universal KV & Binary Storage)
  * Copyright (c) 2026 TuKuai | Author: GallantTarry (TuKuai) | Licensed under the MIT License
  * SPDX-License-Identifier: MIT
  */
@@ -14,7 +14,7 @@ const SNAPSHOT_VERSION = 1;
  */
 export class KuaiStoreError extends Error {
     /**
-     * @param {'QUOTA_EXCEEDED'|'DRIVER_UNAVAILABLE'|'INVALID_KEY'|'SERIALIZATION_ERROR'|'IDB_ERROR'|'IMPORT_ERROR'} code
+     * @param {'QUOTA_EXCEEDED'|'DRIVER_UNAVAILABLE'|'INVALID_KEY'|'INVALID_OPTION'|'SERIALIZATION_ERROR'|'IDB_ERROR'|'IMPORT_ERROR'} code
      * @param {string} message
      * @param {unknown} [cause]
      */
@@ -35,6 +35,7 @@ const isQuotaError = (err) =>
             err.code === 1014)
     );
 
+const isFile = (v) => typeof File !== 'undefined' && v instanceof File;
 const isBlob = (v) => typeof Blob !== 'undefined' && v instanceof Blob;
 const isArrayBuffer = (v) => v instanceof ArrayBuffer;
 const isUint8Array = (v) => v instanceof Uint8Array;
@@ -48,6 +49,17 @@ const assertKey = (key) => {
 
 const isExpired = (env, now = Date.now()) =>
     env != null && typeof env.e === 'number' && env.e <= now;
+
+const cloneSafe = (value) => {
+    if (typeof structuredClone === 'function') {
+        try {
+            return structuredClone(value);
+        } catch {
+            return value;
+        }
+    }
+    return value;
+};
 
 // Chunked Base64 helpers (safe for multi-MB binary buffers without stack overflow)
 const bytesToBase64 = (bytes) => {
@@ -66,8 +78,16 @@ const bytesToBase64 = (bytes) => {
 };
 
 const base64ToBytes = (b64) => {
+    if (typeof b64 !== 'string') {
+        throw new KuaiStoreError('SERIALIZATION_ERROR', 'Expected a Base64 string.');
+    }
     if (typeof atob === 'function') {
-        const bin = atob(b64);
+        let bin;
+        try {
+            bin = atob(b64);
+        } catch (err) {
+            throw new KuaiStoreError('SERIALIZATION_ERROR', 'Invalid Base64 string.', err);
+        }
         const out = new Uint8Array(bin.length);
         for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
         return out;
@@ -90,8 +110,20 @@ const readBlobAsArrayBuffer = async (blob) => {
 };
 
 // Envelope encoding for native structured-clone drivers (IndexedDB / Memory)
-// Converts Blob -> ArrayBuffer + MIME to avoid iOS WebKit IndexedDB Blob bugs.
+// Converts File/Blob -> ArrayBuffer + metadata to avoid iOS WebKit IndexedDB Blob bugs.
 const packNative = async (value, expiresAt) => {
+    if (isFile(value)) {
+        const ab = await readBlobAsArrayBuffer(value);
+        return {
+            __ks: 1,
+            k: 'file',
+            n: value.name,
+            m: value.type || 'application/octet-stream',
+            lm: value.lastModified,
+            v: ab,
+            e: expiresAt,
+        };
+    }
     if (isBlob(value)) {
         const ab = await readBlobAsArrayBuffer(value);
         return { __ks: 1, k: 'blob', m: value.type || 'application/octet-stream', v: ab, e: expiresAt };
@@ -101,6 +133,19 @@ const packNative = async (value, expiresAt) => {
 
 const unpackNative = (env) => {
     if (!env || env.__ks !== 1) return env;
+    if (env.k === 'file') {
+        const mime = env.m || 'application/octet-stream';
+        if (typeof File !== 'undefined') {
+            return new File([env.v], env.n || 'file', {
+                type: mime,
+                lastModified: typeof env.lm === 'number' ? env.lm : Date.now(),
+            });
+        }
+        if (typeof Blob !== 'undefined') {
+            return new Blob([env.v], { type: mime });
+        }
+        return env.v;
+    }
     if (env.k === 'blob') {
         if (typeof Blob !== 'undefined') {
             return new Blob([env.v], { type: env.m || 'application/octet-stream' });
@@ -112,6 +157,18 @@ const unpackNative = (env) => {
 
 // Envelope encoding for string-only drivers (localStorage) and portable snapshots
 const packPortable = async (value, expiresAt) => {
+    if (isFile(value)) {
+        const ab = await readBlobAsArrayBuffer(value);
+        return {
+            __ks: 1,
+            k: 'file',
+            n: value.name,
+            m: value.type || 'application/octet-stream',
+            lm: value.lastModified,
+            v: bytesToBase64(new Uint8Array(ab)),
+            e: expiresAt,
+        };
+    }
     if (isBlob(value)) {
         const ab = await readBlobAsArrayBuffer(value);
         return {
@@ -140,6 +197,20 @@ const packPortable = async (value, expiresAt) => {
 
 const unpackPortable = (env) => {
     if (!env || env.__ks !== 1) return env;
+    if (env.k === 'file') {
+        const bytes = base64ToBytes(env.v);
+        const mime = env.m || 'application/octet-stream';
+        if (typeof File !== 'undefined') {
+            return new File([bytes], env.n || 'file', {
+                type: mime,
+                lastModified: typeof env.lm === 'number' ? env.lm : Date.now(),
+            });
+        }
+        if (typeof Blob !== 'undefined') {
+            return new Blob([bytes], { type: mime });
+        }
+        return bytes.buffer;
+    }
     if (env.k === 'blob') {
         const bytes = base64ToBytes(env.v);
         if (typeof Blob !== 'undefined') {
@@ -265,7 +336,9 @@ const createIdbDriver = (namespace, dbName) => {
     return {
         name: 'idb',
         async probe() {
-            await openDatabase(dbName);
+            await runTx('readwrite', (os) => {
+                os.delete(toFullKey('__ks_probe__'));
+            });
         },
         async set(key, value, expiresAt) {
             const env = await packNative(value, expiresAt);
@@ -430,23 +503,26 @@ const createLocalDriver = (namespace) => {
 // ==================== Driver 3: Memory (SSR / Fallback) ====================
 const memoryNamespaces = new Map();
 
-const createMemoryDriver = (namespace) => {
-    if (!memoryNamespaces.has(namespace)) {
-        memoryNamespaces.set(namespace, new Map());
+const createMemoryDriver = (namespace, dbName) => {
+    const bucketKey = `${dbName}\0${namespace}`;
+    if (!memoryNamespaces.has(bucketKey)) {
+        memoryNamespaces.set(bucketKey, new Map());
     }
-    const map = memoryNamespaces.get(namespace);
+    const map = memoryNamespaces.get(bucketKey);
 
     return {
         name: 'memory',
         async probe() {},
         async set(key, value, expiresAt) {
             const env = await packNative(value, expiresAt);
-            map.set(key, env);
+            map.set(key, cloneSafe(env));
         },
         async getRaw(key) {
             return map.get(key);
         },
-        unpack: unpackNative,
+        unpack(env) {
+            return unpackNative(cloneSafe(env));
+        },
         async del(key) {
             map.delete(key);
         },
@@ -489,7 +565,7 @@ export function createStore(options = {}) {
     const getDriver = () => {
         if (resolvedDriverPromise) return resolvedDriverPromise;
 
-        resolvedDriverPromise = (async () => {
+        const promise = (async () => {
             if (driverPref === 'idb') {
                 const d = createIdbDriver(name, dbName);
                 await d.probe();
@@ -501,7 +577,7 @@ export function createStore(options = {}) {
                 return d;
             }
             if (driverPref === 'memory') {
-                return createMemoryDriver(name);
+                return createMemoryDriver(name, dbName);
             }
 
             // 'auto': IndexedDB -> localStorage -> Memory
@@ -519,10 +595,15 @@ export function createStore(options = {}) {
             } catch {
                 // Fallback to Memory
             }
-            return createMemoryDriver(name);
+            return createMemoryDriver(name, dbName);
         })();
 
-        return resolvedDriverPromise;
+        resolvedDriverPromise = promise;
+        promise.catch(() => {
+            if (resolvedDriverPromise === promise) resolvedDriverPromise = null;
+        });
+
+        return promise;
     };
 
     return {
@@ -534,19 +615,22 @@ export function createStore(options = {}) {
          */
         async set(key, value, setOptions = {}) {
             assertKey(key);
-            const drv = await getDriver();
             let expiresAt = null;
             if (setOptions && setOptions.ttl !== undefined && setOptions.ttl !== null) {
                 const ttl = Number(setOptions.ttl);
                 if (!Number.isFinite(ttl)) {
-                    throw new KuaiStoreError('INVALID_KEY', 'TTL must be a finite number in milliseconds.');
+                    throw new KuaiStoreError('INVALID_OPTION', 'TTL must be a finite number in milliseconds.');
                 }
+                const drv = await getDriver();
                 if (ttl <= 0) {
                     await drv.del(key);
                     return;
                 }
                 expiresAt = Date.now() + ttl;
+                await drv.set(key, value, expiresAt);
+                return;
             }
+            const drv = await getDriver();
             await drv.set(key, value, expiresAt);
         },
 
@@ -658,6 +742,8 @@ export function createStore(options = {}) {
                     key,
                     kind: packed.k,
                     ...(packed.m ? { mime: packed.m } : {}),
+                    ...(packed.n ? { name: packed.n } : {}),
+                    ...(typeof packed.lm === 'number' ? { lastModified: packed.lm } : {}),
                     value: packed.v,
                     expiresAt: packed.e,
                 });
@@ -674,6 +760,7 @@ export function createStore(options = {}) {
 
         /**
          * Restore entries from a snapshot produced by `exportAll()`.
+         * Validates and decodes all entries before clearing existing data.
          * @param {object} snapshot
          * @param {{ overwrite?: boolean, clear?: boolean }} [importOptions]
          * @returns {Promise<{ imported: number, skipped: number }>}
@@ -686,15 +773,16 @@ export function createStore(options = {}) {
             ) {
                 throw new KuaiStoreError('IMPORT_ERROR', 'Invalid kuaistore snapshot payload.');
             }
+            if (snapshot.version !== undefined && snapshot.version !== SNAPSHOT_VERSION) {
+                throw new KuaiStoreError('IMPORT_ERROR', `Unsupported snapshot version: ${snapshot.version}.`);
+            }
 
             const { overwrite = true, clear = false } = importOptions;
-            const drv = await getDriver();
-            if (clear) await drv.clear();
-
             const now = Date.now();
-            let imported = 0;
+            const staged = [];
             let skipped = 0;
 
+            // Phase 1: Validate & decode all entries before mutating storage
             for (const item of snapshot.entries) {
                 if (!item || typeof item.key !== 'string' || item.key.length === 0) {
                     skipped++;
@@ -705,22 +793,39 @@ export function createStore(options = {}) {
                     skipped++;
                     continue;
                 }
+
+                let value;
+                try {
+                    value = unpackPortable({
+                        __ks: 1,
+                        k: item.kind || 'json',
+                        m: item.mime,
+                        n: item.name,
+                        lm: item.lastModified,
+                        v: item.value,
+                        e: expiresAt,
+                    });
+                } catch (err) {
+                    throw new KuaiStoreError('IMPORT_ERROR', `Failed to decode snapshot entry "${item.key}".`, err);
+                }
+
+                staged.push({ key: item.key, value, expiresAt });
+            }
+
+            // Phase 2: Commit to storage
+            const drv = await getDriver();
+            if (clear) await drv.clear();
+
+            let imported = 0;
+            for (const entry of staged) {
                 if (!overwrite) {
-                    const existing = await drv.getRaw(item.key);
+                    const existing = await drv.getRaw(entry.key);
                     if (existing !== undefined && !isExpired(existing, now)) {
                         skipped++;
                         continue;
                     }
                 }
-
-                const value = unpackPortable({
-                    __ks: 1,
-                    k: item.kind || 'json',
-                    m: item.mime,
-                    v: item.value,
-                    e: expiresAt,
-                });
-                await drv.set(item.key, value, expiresAt);
+                await drv.set(entry.key, entry.value, entry.expiresAt);
                 imported++;
             }
 

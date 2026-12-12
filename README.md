@@ -16,7 +16,7 @@ English | [简体中文](./README.zh-CN.md)
 
 * **🎮 Web Emulators & HTML5 Game Save States**: Save multi-MB `Uint8Array` / `ArrayBuffer` memory snapshots directly in IndexedDB (no Base64 size bloat), isolate saves per game with namespaces, and let players export/import `.json` backups across devices.
 * **⚡ API Response & AI Output Caching (TTL)**: Cache expensive `fetch` responses or LLM results locally with millisecond expiration (`{ ttl: 300_000 }`) so stale data cleans itself up automatically.
-* **📝 Offline Drafts, Canvas & File Staging**: Persist rich editor drafts, drawing board layers, or user-uploaded `File` / `Blob` assets locally so refreshing the page never loses work—including iOS Safari / iOS Chrome.
+* **📝 Offline Drafts, Canvas & File Staging**: Persist rich editor drafts, drawing board layers, or user-uploaded `File` / `Blob` assets (preserving original filename & metadata) locally so refreshing the page never loses work—including iOS Safari / iOS Chrome.
 * **🎨 Multi-Tool Personal Portals & Settings**: Running multiple web apps or widgets under the same domain? Give each tool its own namespace (`createStore({ name: 'audio-player' })`) so `clear()` never wipes another tool's data.
 * **🌐 SSR & Sandboxed Iframe Apps**: Works safely inside Next.js, Nuxt, VitePress, or strict incognito iframes without throwing `ReferenceError: localStorage is not defined`.
 
@@ -26,7 +26,7 @@ English | [简体中文](./README.zh-CN.md)
 | :--- | :--- | :--- | :--- |
 | API simplicity | Sync, simple | Verbose events & transactions | `await store.set/get` |
 | Capacity limit | ~5 MB (strings only) | Hundreds of MB+ | Uses IndexedDB by default |
-| Binary (`Uint8Array` / `Blob`) | Manual Base64 (+33% size) | Native (quirky `Blob` on iOS) | Native + iOS WebKit safe |
+| Binary (`Uint8Array` / `File` / `Blob`) | Manual Base64 (+33% size) | Native (quirky `Blob` on iOS) | Native + iOS WebKit safe |
 | Expiration (`ttl`) | Manual | Manual | Built-in (`ttl` + `prune()`) |
 | Cross-device backup | Manual | Hard | `exportAll()` / `importAll()` |
 | SSR / Private Mode | Throws errors | Blocked in some contexts | Auto-fallback (`idb` → `local` → `memory`) |
@@ -45,7 +45,7 @@ npm install kuaistore
 
 ```html
 <script type="module">
-  import store, { createStore } from 'https://cdn.jsdelivr.net/npm/kuaistore@1/kuaistore.min.js';
+  import store from 'https://cdn.jsdelivr.net/npm/kuaistore@1/kuaistore.min.js';
 
   await store.set('theme', 'dark');
   console.log(await store.get('theme'));
@@ -94,7 +94,7 @@ await persist();
 ### 3. One-Click Backup & Cross-Device Migration
 
 ```ts
-// Export everything (JSON, Uint8Array, ArrayBuffer, Blob, Date, and remaining TTL)
+// Export everything (JSON, Uint8Array, ArrayBuffer, File, Blob, Date, and remaining TTL)
 const snapshot = await saves.exportAll();
 const jsonBackup = JSON.stringify(snapshot);
 
@@ -126,19 +126,19 @@ const { imported, skipped } = await saves.importAll(JSON.parse(jsonBackup), {
 | `has(key)` | `Promise<boolean>` | Check if a non-expired key exists |
 | `del(key)` | `Promise<void>` | Remove a single key |
 | `keys()` | `Promise<string[]>` | List all non-expired keys in this namespace |
-| `entries()` | `Promise<[string, unknown][]>` | Return all non-expired `[key, value]` pairs |
+| `entries<T>()` | `Promise<[string, T][]>` | Return all non-expired `[key, value]` pairs |
 | `size()` | `Promise<number>` | Count of non-expired keys |
 | `prune()` | `Promise<number>` | Sweep expired keys and return removed count |
 | `clear()` | `Promise<void>` | Clear only this namespace |
 | `exportAll()` | `Promise<KuaiStoreSnapshot>` | Export portable JSON snapshot |
-| `importAll(snapshot, opts?)` | `Promise<{ imported, skipped }>` | Restore from snapshot |
+| `importAll(snapshot, opts?)` | `Promise<{ imported, skipped }>` | Validate and restore from snapshot |
 | `info()` | `Promise<{ name, driver, count }>` | Inspect active driver and key count |
 
 ### Helpers & Errors
 
 * `persist(): Promise<boolean>` — Safely invokes `navigator.storage.persist()`.
 * `estimate(): Promise<{ usage, quota } | null>` — Safely invokes `navigator.storage.estimate()`.
-* `KuaiStoreError` — Structured error with `.code` (`QUOTA_EXCEEDED`, `DRIVER_UNAVAILABLE`, `INVALID_KEY`, `SERIALIZATION_ERROR`, `IDB_ERROR`, `IMPORT_ERROR`).
+* `KuaiStoreError` — Structured error with `.code` (`QUOTA_EXCEEDED`, `DRIVER_UNAVAILABLE`, `INVALID_KEY`, `INVALID_OPTION`, `SERIALIZATION_ERROR`, `IDB_ERROR`, `IMPORT_ERROR`).
 
 ---
 

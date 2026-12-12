@@ -1,6 +1,6 @@
 {
   "name": "kuaistore",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Zero-dependency universal KV & binary storage (IndexedDB -> localStorage -> Memory) with TTL, namespaces, and snapshots.",
   "type": "module",
   "main": "./kuaistore.js",

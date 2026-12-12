@@ -16,7 +16,7 @@
 
 * **🎮 网页模拟器与 H5 游戏即时存档**：把几 MB 到几十 MB 的游戏内存快照（`Uint8Array` / `ArrayBuffer`）直接无损存进 IndexedDB，不走 Base64 不膨胀，还能一键导出 `.json` 备份换电脑/换手机继续玩。
 * **⚡ 接口响应与 AI 返回结果缓存（TTL）**：搭配 `fetch` 使用，把昂贵或慢速的接口数据本地缓存几分钟（`{ ttl: 300_000 }`），到期自动失效清理，少发重复请求。
-* **📝 离线草稿、网页画板与文件暂存**：本地保存长文编辑器草稿、画板图层或用户选中的本地 `File` / `Blob` 文件，刷新网页数据不丢，并针对 iOS Safari / iOS Chrome 的 WebKit 存储坑做了自动兼容。
+* **📝 离线草稿、网页画板与文件暂存**：本地保存长文编辑器草稿、画板图层或用户选中的本地 `File` / `Blob` 文件（自动保留原文件名与元信息），刷新网页数据不丢，并针对 iOS Safari / iOS Chrome 的 WebKit 存储坑做了自动兼容。
 * **🎨 同域名多工具箱数据隔离**：如果你的个人网站下挂着播放器、模拟器、备忘录等多个小应用，用 `createStore({ name: 'music-app' })` 分开命名空间，各自 `clear()` 互不误删。
 * **🌐 SSR 与无痕模式防崩溃**：在 Next.js / Nuxt / VitePress 服务端渲染，或浏览器禁用本地存储的沙箱 iframe 中，自动降级至内存模式，绝不因为找不到 `localStorage` 而白屏报错。
 
@@ -26,7 +26,7 @@
 | :--- | :--- | :--- | :--- |
 | 上手成本 | 同步、写法简单 | 回调与事务极其繁琐 | 一行 `await store.set/get` |
 | 存储容量 | 约 5MB（仅字符串） | 通常数百 MB 起步 | 默认优先走 IndexedDB |
-| 二进制 / 文件存储 | 需手动转 Base64（体积 +33%） | 支持（但 iOS 存 `Blob` 有坑） | 原生直存 + iOS WebKit 自动兼容 |
+| 二进制 / 文件存储 | 需手动转 Base64（体积 +33%） | 支持（但 iOS 存 `Blob` 有坑） | 原生直存（保留 `File` 文件名）+ iOS 自动兼容 |
 | 自动过期（TTL） | 不支持 | 不支持 | 内置 `ttl` + `prune()` |
 | 备份与换设备迁移 | 需手写遍历导出 | 极其麻烦 | 一行 `exportAll()` / `importAll()` |
 | SSR / 无痕沙箱 | 直接抛异常 | 部分环境被禁用 | 自动降级（`idb` → `local` → `memory`） |
@@ -45,7 +45,7 @@ npm install kuaistore
 
 ```html
 <script type="module">
-  import store, { createStore } from 'https://cdn.jsdelivr.net/npm/kuaistore@1/kuaistore.min.js';
+  import store from 'https://cdn.jsdelivr.net/npm/kuaistore@1/kuaistore.min.js';
 
   await store.set('theme', 'dark');
   console.log(await store.get('theme'));
@@ -94,7 +94,7 @@ await persist();
 ### 3. 一键备份与跨设备恢复
 
 ```ts
-// 导出当前命名空间全部有效数据（自动编码二进制、Blob 与剩余有效期）
+// 导出当前命名空间全部有效数据（自动编码二进制、File/Blob 与剩余有效期）
 const snapshot = await saves.exportAll();
 const jsonBackup = JSON.stringify(snapshot);
 
@@ -126,19 +126,19 @@ const { imported, skipped } = await saves.importAll(JSON.parse(jsonBackup), {
 | `has(key)` | `Promise<boolean>` | 判断键是否存在且未过期 |
 | `del(key)` | `Promise<void>` | 删除单个键 |
 | `keys()` | `Promise<string[]>` | 获取当前命名空间下所有未过期键名 |
-| `entries()` | `Promise<[string, unknown][]>` | 获取所有未过期 `[key, value]` 列表 |
+| `entries<T>()` | `Promise<[string, T][]>` | 获取所有未过期 `[key, value]` 列表 |
 | `size()` | `Promise<number>` | 当前命名空间有效键总数 |
 | `prune()` | `Promise<number>` | 主动清扫已过期条目并返回清理条数 |
 | `clear()` | `Promise<void>` | 仅清空当前命名空间数据 |
 | `exportAll()` | `Promise<KuaiStoreSnapshot>` | 导出可序列化的 JSON 快照对象 |
-| `importAll(snapshot, opts?)` | `Promise<{ imported, skipped }>` | 从快照恢复数据 |
+| `importAll(snapshot, opts?)` | `Promise<{ imported, skipped }>` | 校验并从快照恢复数据 |
 | `info()` | `Promise<{ name, driver, count }>` | 查看当前生效的驱动与键数量 |
 
 ### 辅助函数与异常
 
 * `persist(): Promise<boolean>` — 安全封装 `navigator.storage.persist()`。
 * `estimate(): Promise<{ usage, quota } | null>` — 安全封装 `navigator.storage.estimate()`。
-* `KuaiStoreError` — 结构化错误类，通过 `.code` 精准识别 `QUOTA_EXCEEDED`、`DRIVER_UNAVAILABLE`、`INVALID_KEY`、`SERIALIZATION_ERROR`、`IDB_ERROR`、`IMPORT_ERROR`。
+* `KuaiStoreError` — 结构化错误类，通过 `.code` 精准识别 `QUOTA_EXCEEDED`、`DRIVER_UNAVAILABLE`、`INVALID_KEY`、`INVALID_OPTION`、`SERIALIZATION_ERROR`、`IDB_ERROR`、`IMPORT_ERROR`。
 
 ---
 

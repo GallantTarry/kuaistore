@@ -3,7 +3,8 @@
 <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>kuaistore v1.0.0 — Browser & Universal Storage, As Simple As localStorage</title>
+    <title>kuaistore v1.0.1 — Browser & Universal Storage, As Simple As localStorage</title>
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%2310b981'/%3E%3Cstop offset='50%25' stop-color='%2306b6d4'/%3E%3Cstop offset='100%25' stop-color='%233b82f6'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath d='M12 4H45L60 19V52Q60 60 52 60H12Q4 60 4 52V12Q4 4 12 4Z' fill='url(%23g)'/%3E%3Cpath d='M17 4H41V21Q41 23 39 23H19Q17 23 17 21Z' fill='%23f1f5f9'/%3E%3Crect x='31' y='8' width='6' height='11' rx='1.5' fill='%230f172a'/%3E%3Crect x='14' y='33' width='36' height='23' rx='3.5' fill='%230b0f17'/%3E%3Crect x='20' y='39.5' width='24' height='3.5' rx='1.75' fill='%2310b981'/%3E%3Crect x='20' y='46.5' width='16' height='3.5' rx='1.75' fill='%2338bdf8'/%3E%3C/svg%3E" />
     <style>
         :root {
             --bg: #080a0f;
@@ -65,19 +66,18 @@
         .brand {
             display: inline-flex;
             align-items: center;
-            gap: 10px;
+            gap: 9px;
             color: var(--text);
             text-decoration: none;
             font-weight: 800;
             font-size: 17px;
         }
 
-        .brand-dot {
-            width: 11px;
-            height: 11px;
-            border-radius: 50%;
-            background: var(--grad);
-            box-shadow: 0 0 14px var(--accent);
+        .brand-icon {
+            width: 22px;
+            height: 22px;
+            flex-shrink: 0;
+            filter: drop-shadow(0 0 8px rgba(16, 185, 129, 0.45));
         }
 
         .badge {
@@ -484,6 +484,12 @@
             background: rgba(255, 255, 255, 0.03);
             border: 1px solid var(--border-subtle);
             font-size: 12.5px;
+            cursor: pointer;
+            transition: border-color 0.2s ease;
+        }
+
+        .room-box:hover {
+            border-color: var(--border);
         }
 
         .room-head {
@@ -492,6 +498,12 @@
             margin-bottom: 4px;
             display: flex;
             justify-content: space-between;
+            align-items: center;
+        }
+
+        .room-keys {
+            color: var(--muted);
+            word-break: break-all;
         }
 
         /* Code Panel */
@@ -582,6 +594,13 @@
             flex-wrap: wrap;
         }
 
+        .controls-inline {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            align-items: center;
+        }
+
         .field {
             margin-bottom: 12px;
         }
@@ -605,6 +624,12 @@
             font-family: inherit;
             outline: none;
             transition: border-color 0.2s ease;
+        }
+
+        .select-compact {
+            width: auto;
+            padding: 5px 10px;
+            font-size: 12px;
         }
 
         .textarea {
@@ -803,9 +828,23 @@
 <nav class="navbar">
     <div class="nav-inner">
         <a class="brand" href="#">
-            <span class="brand-dot"></span>
+            <svg class="brand-icon" viewBox="0 0 64 64" aria-hidden="true">
+                <defs>
+                    <linearGradient id="ksLogoGrad" x1="0" y1="0" x2="1" y2="1">
+                        <stop offset="0%" stop-color="#10b981" />
+                        <stop offset="50%" stop-color="#06b6d4" />
+                        <stop offset="100%" stop-color="#3b82f6" />
+                    </linearGradient>
+                </defs>
+                <path d="M12 4H45L60 19V52Q60 60 52 60H12Q4 60 4 52V12Q4 4 12 4Z" fill="url(#ksLogoGrad)" />
+                <path d="M17 4H41V21Q41 23 39 23H19Q17 23 17 21Z" fill="#f1f5f9" />
+                <rect x="31" y="8" width="6" height="11" rx="1.5" fill="#0f172a" />
+                <rect x="14" y="33" width="36" height="23" rx="3.5" fill="#0b0f17" />
+                <rect x="20" y="39.5" width="24" height="3.5" rx="1.75" fill="#10b981" />
+                <rect x="20" y="46.5" width="16" height="3.5" rx="1.75" fill="#38bdf8" />
+            </svg>
             <span>kuaistore</span>
-            <span class="badge">v1.0.0</span>
+            <span class="badge">v1.0.1</span>
         </a>
         <div class="nav-right">
             <a class="nav-link" href="#why" data-i18n="navWhy">Why kuaistore</a>
@@ -940,7 +979,7 @@
         <div class="sec-head">
             <div class="sec-kicker" data-i18n="insKicker">LIVE BROWSER INSPECTOR</div>
             <h2 class="sec-title" data-i18n="insTitle">Look Inside Your Browser Storage in Real Time</h2>
-            <p class="sec-sub" data-i18n="insSub">Everything written by the scenario demos above or the manual form below appears here immediately:</p>
+            <p class="sec-sub" data-i18n="insSub">Everything written by the scenario demos above or the manual form below appears here immediately—switch rooms or engines anytime:</p>
         </div>
 
         <div class="stats-bar">
@@ -970,12 +1009,19 @@
             <div class="card">
                 <div class="card-title">
                     <span data-i18n="writeTitle">Free Playground: Write Any Entry</span>
-                    <select class="select" id="driverSelect" style="width:auto; padding:5px 10px; font-size:12px;">
-                        <option value="auto" data-i18n="drvAuto">driver: auto (Best available)</option>
-                        <option value="idb" data-i18n="drvIdb">driver: idb (IndexedDB)</option>
-                        <option value="local" data-i18n="drvLocal">driver: local (localStorage)</option>
-                        <option value="memory" data-i18n="drvMem">driver: memory (In-memory)</option>
-                    </select>
+                    <div class="controls-inline">
+                        <select class="select select-compact" id="nsSelect" aria-label="Namespace">
+                            <option value="demo-vault" data-i18n="nsDemo">room: demo-vault</option>
+                            <option value="room-games" data-i18n="nsGames">room: room-games</option>
+                            <option value="room-notes" data-i18n="nsNotes">room: room-notes</option>
+                        </select>
+                        <select class="select select-compact" id="driverSelect" aria-label="Driver">
+                            <option value="auto" data-i18n="drvAuto">driver: auto (Best)</option>
+                            <option value="idb" data-i18n="drvIdb">driver: idb (IndexedDB)</option>
+                            <option value="local" data-i18n="drvLocal">driver: local (localStorage)</option>
+                            <option value="memory" data-i18n="drvMem">driver: memory (In-memory)</option>
+                        </select>
+                    </div>
                 </div>
 
                 <div class="row">
@@ -1065,10 +1111,11 @@
     const LT = String.fromCharCode(60);
     const GT = String.fromCharCode(62);
     const CDN_URL = 'https://cdn.jsdelivr.net/npm/kuaistore@1/kuaistore.min.js';
+    const DEMO_SAVE_BYTES = 2 * 1024 * 1024; // 2 MB
 
     const i18n = {
         en: {
-            pageTitle: 'kuaistore v1.0.0 — Browser & Universal Storage, As Simple As localStorage',
+            pageTitle: 'kuaistore v1.0.1 — Browser & Universal Storage, As Simple As localStorage',
             navWhy: 'Why kuaistore',
             navScenarios: '4 Live Scenarios',
             navInspector: 'Live Inspector',
@@ -1110,7 +1157,7 @@
             scCodeHead: 'All the code you need in your app',
             insKicker: 'LIVE BROWSER INSPECTOR',
             insTitle: 'Look Inside Your Browser Storage in Real Time',
-            insSub: 'Everything written by the scenario demos above or the manual form below appears here immediately:',
+            insSub: 'Everything written by the scenario demos above or the manual form below appears here immediately—switch rooms or engines anytime:',
             statDriver: 'Active Engine',
             statNamespace: 'Active Room (Namespace)',
             statNsNote: 'Isolated from other namespaces',
@@ -1119,7 +1166,10 @@
             statQuota: 'Browser Usage',
             statQuotaNote: 'Via navigator.storage',
             writeTitle: 'Free Playground: Write Any Entry',
-            drvAuto: 'driver: auto (Best available)',
+            nsDemo: 'room: demo-vault',
+            nsGames: 'room: room-games',
+            nsNotes: 'room: room-notes',
+            drvAuto: 'driver: auto (Best)',
             drvIdb: 'driver: idb (IndexedDB)',
             drvLocal: 'driver: local (localStorage)',
             drvMem: 'driver: memory (In-memory)',
@@ -1151,7 +1201,7 @@
             }
         },
         zh: {
-            pageTitle: 'kuaistore v1.0.0 — 像 localStorage 一样简单的浏览器大容量存储库',
+            pageTitle: 'kuaistore v1.0.1 — 像 localStorage 一样简单的浏览器大容量存储库',
             navWhy: '为什么用它',
             navScenarios: '4 大场景演示',
             navInspector: '实时检视器',
@@ -1193,7 +1243,7 @@
             scCodeHead: '在你的项目里，只需要写这几行代码',
             insKicker: 'LIVE BROWSER INSPECTOR',
             insTitle: '透视你的浏览器：看看刚刚到底存进去了什么',
-            insSub: '上面场景演示写入的数据，和下面手动写入的数据，都会实时出现在这里。你可以自由切换存储引擎、查看、导出或清空：',
+            insSub: '上面场景演示写入的数据，和下面手动写入的数据，都能在这里实时查看——可随时切换房间或存储引擎：',
             statDriver: '当前存储引擎',
             statNamespace: '当前独立房间 (Namespace)',
             statNsNote: '只操作这个房间内的数据',
@@ -1202,6 +1252,9 @@
             statQuota: '浏览器总占用',
             statQuotaNote: '来自 navigator.storage',
             writeTitle: '自由测试：手动写入数据',
+            nsDemo: '房间：demo-vault',
+            nsGames: '房间：room-games',
+            nsNotes: '房间：room-notes',
             drvAuto: 'driver: auto (自动优选)',
             drvIdb: 'driver: idb (IndexedDB)',
             drvLocal: 'driver: local (localStorage)',
@@ -1294,15 +1347,27 @@
         }
     };
 
-    // Default to English first
+    // State
     let lang = 'en';
     let currentScenario = 'game';
-    let vault = createStore({ name: 'demo-vault', driver: 'auto' });
-    const roomGames = createStore({ name: 'room-games', driver: 'auto' });
-    const roomNotes = createStore({ name: 'room-notes', driver: 'auto' });
+    let currentDriver = 'auto';
+    let currentNs = 'demo-vault';
+
+    const stores = {};
+    function rebuildStores(driver) {
+        currentDriver = driver;
+        stores['demo-vault'] = createStore({ name: 'demo-vault', driver });
+        stores['room-games'] = createStore({ name: 'room-games', driver });
+        stores['room-notes'] = createStore({ name: 'room-notes', driver });
+    }
+    rebuildStores('auto');
+
+    const getDemoStore = () => stores['demo-vault'];
+    const getInspectorStore = () => stores[currentNs];
 
     let cacheExpireAt = 0;
     let ttlTimer = null;
+    let draftSaveTimer = null;
 
     // Helpers
     const toastEl = document.getElementById('toast');
@@ -1344,18 +1409,27 @@
         const binLabel = lang === 'zh' ? '二进制' : 'Binary';
         if (v instanceof Uint8Array) return { type: `Uint8Array (${binLabel})`, size: formatBytes(v.byteLength) };
         if (v instanceof ArrayBuffer) return { type: `ArrayBuffer (${binLabel})`, size: formatBytes(v.byteLength) };
+        if (typeof File !== 'undefined' && v instanceof File) {
+            return { type: `File (${v.name})`, size: formatBytes(v.size) };
+        }
         if (typeof Blob !== 'undefined' && v instanceof Blob) {
-            return { type: `File / Blob (${v.type || 'bin'})`, size: formatBytes(v.size) };
+            return { type: `Blob (${v.type || 'bin'})`, size: formatBytes(v.size) };
         }
         if (typeof v === 'string') return { type: 'Text', size: formatBytes(new TextEncoder().encode(v).length) };
         const str = JSON.stringify(v);
         return { type: 'JSON', size: formatBytes(new TextEncoder().encode(str || '').length) };
     };
 
+    function selectInspectorRoom(ns) {
+        currentNs = ns;
+        document.getElementById('nsSelect').value = ns;
+        refreshInspector();
+    }
+
     function renderInstallSnippets() {
         const npmCode =
             `// 1. npm install kuaistore\n` +
-            `import store, { createStore } from 'kuaistore';\n\n` +
+            `import store from 'kuaistore';\n\n` +
             `await store.set('theme', 'dark');\n` +
             `const theme = await store.get('theme', 'light');`;
 
@@ -1382,17 +1456,20 @@
         });
 
         clearInterval(ttlTimer);
+        clearTimeout(draftSaveTimer);
         const box = document.getElementById('scInteractive');
         box.innerHTML = '';
+
+        const demoStore = getDemoStore();
 
         if (currentScenario === 'game') {
             const title = document.createElement('div');
             title.className = 'demo-box-title';
-            title.textContent = lang === 'zh' ? '🧪 动手实验：模拟 256 KB 二进制游戏存档' : '🧪 Live Experiment: 256 KB Binary Game Save';
+            title.textContent = lang === 'zh' ? '🧪 动手实验：模拟 2 MB 二进制游戏存档' : '🧪 Live Experiment: 2 MB Binary Game Save';
 
             const status = document.createElement('div');
             status.className = 'demo-status';
-            const existing = await vault.get('gba:emerald-slot1.sav');
+            const existing = await demoStore.get('gba:emerald-slot1.sav');
             if (existing instanceof Uint8Array) {
                 status.classList.add('ok');
                 status.textContent = lang === 'zh'
@@ -1400,8 +1477,8 @@
                     : `✅ Found saved binary state: ${formatBytes(existing.byteLength)} (header: ${Array.from(existing.slice(0, 4)).join('-')}). Reload to confirm persistence!`;
             } else {
                 status.textContent = lang === 'zh'
-                    ? '点击下方按钮生成一份 256 KB 的随机二进制存档，直接写入浏览器 IndexedDB。'
-                    : 'Click below to generate a 256 KB binary save state and write it natively to IndexedDB.';
+                    ? '点击下方按钮生成一份 2 MB 的模拟二进制存档，直接写入浏览器 IndexedDB（可切换下方 local 驱动对比容量限制）。'
+                    : 'Click below to generate a 2 MB binary save state and write it natively to IndexedDB (try switching to local driver below to compare!).';
             }
 
             const btnRow = document.createElement('div');
@@ -1411,15 +1488,19 @@
             const saveBtn = document.createElement('button');
             saveBtn.className = 'btn btn-primary';
             saveBtn.type = 'button';
-            saveBtn.textContent = lang === 'zh' ? '💾 存入 256 KB 模拟存档' : '💾 Save 256 KB Binary State';
+            saveBtn.textContent = lang === 'zh' ? '💾 存入 2 MB 模拟存档' : '💾 Save 2 MB Binary State';
             saveBtn.onclick = async () => {
-                const bytes = new Uint8Array(262144);
-                crypto.getRandomValues(bytes.subarray(0, 65536));
-                bytes[0] = 0x53; bytes[1] = 0x41; bytes[2] = 0x56; bytes[3] = 0x01;
-                await vault.set('gba:emerald-slot1.sav', bytes);
-                toast(lang === 'zh' ? '256 KB 二进制存档已写入浏览器！' : '256 KB binary save written!');
-                await refreshInspector();
-                renderScenario();
+                try {
+                    const bytes = new Uint8Array(DEMO_SAVE_BYTES);
+                    crypto.getRandomValues(bytes.subarray(0, 65536));
+                    bytes[0] = 0x53; bytes[1] = 0x41; bytes[2] = 0x56; bytes[3] = 0x01;
+                    await demoStore.set('gba:emerald-slot1.sav', bytes);
+                    toast(lang === 'zh' ? '2 MB 二进制存档已写入浏览器！' : '2 MB binary save written!');
+                    await refreshInspector();
+                    renderScenario();
+                } catch (err) {
+                    toast(`${err.code || 'ERROR'}: ${err.message}`);
+                }
             };
 
             const readBtn = document.createElement('button');
@@ -1427,7 +1508,7 @@
             readBtn.type = 'button';
             readBtn.textContent = lang === 'zh' ? '🔍 读取并校验字节' : '🔍 Read & Verify Bytes';
             readBtn.onclick = async () => {
-                const loaded = await vault.get('gba:emerald-slot1.sav');
+                const loaded = await demoStore.get('gba:emerald-slot1.sav');
                 if (loaded instanceof Uint8Array) {
                     status.className = 'demo-status ok';
                     status.textContent = lang === 'zh'
@@ -1491,14 +1572,18 @@
             writeBtn.type = 'button';
             writeBtn.textContent = lang === 'zh' ? '⚡ 写入 10 秒限时缓存' : '⚡ Write 10s Cache';
             writeBtn.onclick = async () => {
-                const payload = { city: 'Nanjing', temp: '18°C', source: 'API', time: new Date().toLocaleTimeString() };
-                await vault.set('cache:weather', payload, { ttl: 10000 });
-                cacheExpireAt = Date.now() + 10000;
-                updateCountdown();
-                clearInterval(ttlTimer);
-                ttlTimer = setInterval(updateCountdown, 150);
-                toast(lang === 'zh' ? '已缓存 10 秒，倒计时开始！' : 'Cached for 10 seconds!');
-                refreshInspector();
+                try {
+                    const payload = { city: 'Nanjing', temp: '18°C', source: 'API', time: new Date().toLocaleTimeString() };
+                    await demoStore.set('cache:weather', payload, { ttl: 10000 });
+                    cacheExpireAt = Date.now() + 10000;
+                    updateCountdown();
+                    clearInterval(ttlTimer);
+                    ttlTimer = setInterval(updateCountdown, 150);
+                    toast(lang === 'zh' ? '已缓存 10 秒，倒计时开始！' : 'Cached for 10 seconds!');
+                    refreshInspector();
+                } catch (err) {
+                    toast(`${err.code || 'ERROR'}: ${err.message}`);
+                }
             };
 
             const readBtn = document.createElement('button');
@@ -1506,7 +1591,7 @@
             readBtn.type = 'button';
             readBtn.textContent = lang === 'zh' ? '🔍 读取缓存' : '🔍 Read Cache';
             readBtn.onclick = async () => {
-                const val = await vault.get('cache:weather');
+                const val = await demoStore.get('cache:weather');
                 if (val) {
                     toast(lang === 'zh' ? `命中缓存！${val.city} ${val.temp} (${val.time})` : `Cache HIT! ${val.city} ${val.temp}`);
                 } else {
@@ -1534,12 +1619,12 @@
             const ta = document.createElement('textarea');
             ta.className = 'textarea';
             ta.style.minHeight = '82px';
-            ta.placeholder = lang === 'zh' ? '在这里随便写几句话，kuaistore 会实时帮你存进浏览器，刷新网页绝不丢失...' : 'Type anything here—saved live in your browser so reloading never loses it...';
+            ta.placeholder = lang === 'zh' ? '在这里随便写几句话，kuaistore 会自动帮你存进浏览器，刷新网页绝不丢失...' : 'Type anything here—saved live in your browser so reloading never loses it...';
 
             const status = document.createElement('div');
             status.className = 'demo-status';
 
-            const savedDraft = await vault.get('draft:notepad', '');
+            const savedDraft = await demoStore.get('draft:notepad', '');
             if (savedDraft) {
                 ta.value = savedDraft;
                 status.classList.add('ok');
@@ -1548,17 +1633,26 @@
                     : '✅ Restored your saved offline draft automatically—still here after reload!';
             } else {
                 status.textContent = lang === 'zh'
-                    ? '提示：输入任意文字会自动保存，按浏览器刷新键（F5）验证草稿还在不在。'
-                    : 'Tip: Any text you type saves automatically. Refresh the page to see it restored.';
+                    ? '提示：输入任意文字会在停手 0.2 秒后自动保存，按刷新键（F5）验证草稿还在不在。'
+                    : 'Tip: Text auto-saves 200ms after typing stops. Refresh the page to verify it persists.';
             }
 
-            ta.oninput = async () => {
-                await vault.set('draft:notepad', ta.value);
-                status.className = 'demo-status ok';
-                status.textContent = lang === 'zh'
-                    ? `💾 已实时保存（${ta.value.length} 字）——现在可以直接按 F5 刷新验证！`
-                    : `💾 Auto-saved (${ta.value.length} chars) — reload the page now to verify!`;
-                refreshInspector();
+            ta.oninput = () => {
+                clearTimeout(draftSaveTimer);
+                status.className = 'demo-status';
+                status.textContent = lang === 'zh' ? '⏳ 正在保存草稿...' : '⏳ Saving draft...';
+                draftSaveTimer = setTimeout(async () => {
+                    try {
+                        await demoStore.set('draft:notepad', ta.value);
+                        status.className = 'demo-status ok';
+                        status.textContent = lang === 'zh'
+                            ? `💾 已自动保存（${ta.value.length} 字）——现在可以直接按 F5 刷新验证！`
+                            : `💾 Auto-saved (${ta.value.length} chars) — reload the page now to verify!`;
+                        refreshInspector();
+                    } catch (err) {
+                        toast(`${err.code || 'ERROR'}: ${err.message}`);
+                    }
+                }, 200);
             };
 
             const btnRow = document.createElement('div');
@@ -1575,28 +1669,57 @@
             fileBtn.className = 'btn';
             fileBtn.type = 'button';
             fileBtn.textContent = lang === 'zh' ? '📎 顺便暂存一个本地文件' : '📎 Stage a Local File';
-            fileBtn.onclick = () => document.getElementById('fileInput').click();
+            fileBtn.onclick = () => {
+                selectInspectorRoom('demo-vault');
+                document.getElementById('fileInput').click();
+            };
 
             btnRow.append(reloadBtn, fileBtn);
             box.append(title, ta, status, btnRow);
         } else if (currentScenario === 'backup') {
+            const roomGames = stores['room-games'];
+            const roomNotes = stores['room-notes'];
+
             const title = document.createElement('div');
             title.className = 'demo-box-title';
-            title.textContent = lang === 'zh' ? '🧪 动手实验：分房间隔离 + 一键导出备份' : '🧪 Live Experiment: Room Isolation & 1-Click Backup';
+            title.textContent = lang === 'zh' ? '🧪 动手实验：分房间隔离 + 一键导出备份（点击房间可在下方检视）' : '🧪 Live Experiment: Room Isolation & 1-Click Backup (click a room to inspect)';
 
             const roomsWrap = document.createElement('div');
             roomsWrap.className = 'rooms-grid';
 
+            const buildRoomBox = (label, nsName, keys) => {
+                const roomDiv = document.createElement('div');
+                roomDiv.className = 'room-box';
+                roomDiv.title = lang === 'zh' ? `点击在下方检视 ${nsName}` : `Click to inspect ${nsName} below`;
+                roomDiv.onclick = () => {
+                    selectInspectorRoom(nsName);
+                    toast(lang === 'zh' ? `下方检视器已切换到：${nsName}` : `Inspector switched to: ${nsName}`);
+                };
+
+                const head = document.createElement('div');
+                head.className = 'room-head';
+                const nameSpan = document.createElement('span');
+                nameSpan.textContent = label;
+                const countChip = document.createElement('span');
+                countChip.className = 'chip';
+                countChip.textContent = String(keys.length);
+                head.append(nameSpan, countChip);
+
+                const body = document.createElement('div');
+                body.className = 'room-keys';
+                body.textContent = keys.length ? keys.join(', ') : (lang === 'zh' ? '（空）' : '(empty)');
+
+                roomDiv.append(head, body);
+                return roomDiv;
+            };
+
             const renderRooms = async () => {
                 const [gKeys, nKeys] = await Promise.all([roomGames.keys(), roomNotes.keys()]);
                 roomsWrap.innerHTML = '';
-                const gBox = document.createElement('div');
-                gBox.className = 'room-box';
-                gBox.innerHTML = `<div class="room-head"><span>🎮 room-games</span><span class="chip">${gKeys.length}</span></div><div style="color:var(--muted)">${gKeys.length ? gKeys.join(', ') : (lang === 'zh' ? '（空）' : '(empty)')}</div>`;
-                const nBox = document.createElement('div');
-                nBox.className = 'room-box';
-                nBox.innerHTML = `<div class="room-head"><span>📒 room-notes</span><span class="chip">${nKeys.length}</span></div><div style="color:var(--muted)">${nKeys.length ? nKeys.join(', ') : (lang === 'zh' ? '（空）' : '(empty)')}</div>`;
-                roomsWrap.append(gBox, nBox);
+                roomsWrap.append(
+                    buildRoomBox('🎮 room-games', 'room-games', gKeys),
+                    buildRoomBox('📒 room-notes', 'room-notes', nKeys)
+                );
             };
             await renderRooms();
 
@@ -1609,10 +1732,15 @@
             seedBtn.type = 'button';
             seedBtn.textContent = lang === 'zh' ? '1. 往两个房间写入数据' : '1. Seed Both Rooms';
             seedBtn.onclick = async () => {
-                await roomGames.set('zelda:slot1', new Uint8Array([1, 2, 3, 4]));
-                await roomNotes.set('todo:today', ['Publish kuaistore', 'Drink iced oat latte']);
-                toast(lang === 'zh' ? '已分别写入两个独立房间！' : 'Written to both isolated rooms!');
-                renderRooms();
+                try {
+                    await roomGames.set('zelda:slot1', new Uint8Array([1, 2, 3, 4]));
+                    await roomNotes.set('todo:today', ['Publish kuaistore', 'Drink iced oat latte']);
+                    toast(lang === 'zh' ? '已分别写入两个独立房间！' : 'Written to both isolated rooms!');
+                    await renderRooms();
+                    refreshInspector();
+                } catch (err) {
+                    toast(`${err.code || 'ERROR'}: ${err.message}`);
+                }
             };
 
             const wipeNotesBtn = document.createElement('button');
@@ -1622,7 +1750,8 @@
             wipeNotesBtn.onclick = async () => {
                 await roomNotes.clear();
                 toast(lang === 'zh' ? 'notes 已清空，games 房间毫发无伤！' : 'notes cleared — games room is untouched!');
-                renderRooms();
+                await renderRooms();
+                refreshInspector();
             };
 
             const exportGamesBtn = document.createElement('button');
@@ -1651,7 +1780,8 @@
 
     async function refreshInspector() {
         try {
-            const [meta, entries, est] = await Promise.all([vault.info(), vault.entries(), estimate()]);
+            const activeStore = getInspectorStore();
+            const [meta, entries, est] = await Promise.all([activeStore.info(), activeStore.entries(), estimate()]);
             document.getElementById('statDriver').textContent = meta.driver;
             document.getElementById('statDriverNote').textContent = i18n[lang].driverNote[meta.driver] || '';
             document.getElementById('statNs').textContent = meta.name;
@@ -1700,9 +1830,14 @@
                 viewBtn.type = 'button';
                 viewBtn.textContent = lang === 'zh' ? '查看' : 'Read';
                 viewBtn.onclick = async () => {
-                    const val = await vault.get(key);
+                    const val = await activeStore.get(key);
                     if (val === null) {
                         toast(lang === 'zh' ? `${key} 已过期并自动清理` : `${key} expired & evicted`);
+                        if (currentNs === 'demo-vault' && key === 'cache:weather') {
+                            cacheExpireAt = 0;
+                            clearInterval(ttlTimer);
+                            if (currentScenario === 'cache') renderScenario();
+                        }
                         refreshInspector();
                         return;
                     }
@@ -1710,13 +1845,16 @@
                         const bytes = val instanceof Uint8Array ? val : new Uint8Array(val);
                         toast(`${key}: ${formatBytes(bytes.byteLength)} (${Array.from(bytes.slice(0, 6)).join(', ')}...)`);
                     } else if (val instanceof Blob) {
+                        const fileName = (typeof File !== 'undefined' && val instanceof File && val.name)
+                            ? val.name
+                            : (key.replace(/^file:/, '') || 'download.bin');
                         const url = URL.createObjectURL(val);
                         const a = document.createElement('a');
                         a.href = url;
-                        a.download = key.replace(/^file:/, '') || 'download.bin';
+                        a.download = fileName;
                         a.click();
                         setTimeout(() => URL.revokeObjectURL(url), 2000);
-                        toast(lang === 'zh' ? `已下载本地暂存文件：${key}` : `Downloaded staged file: ${key}`);
+                        toast(lang === 'zh' ? `已下载本地暂存文件：${fileName}` : `Downloaded staged file: ${fileName}`);
                     } else {
                         document.getElementById('keyInput').value = key;
                         document.getElementById('valueInput').value =
@@ -1730,10 +1868,19 @@
                 delBtn.type = 'button';
                 delBtn.textContent = '×';
                 delBtn.onclick = async () => {
-                    await vault.del(key);
+                    await activeStore.del(key);
+                    if (currentNs === 'demo-vault' && key === 'cache:weather') {
+                        cacheExpireAt = 0;
+                        clearInterval(ttlTimer);
+                    }
                     toast(lang === 'zh' ? `已删除：${key}` : `Deleted: ${key}`);
                     refreshInspector();
-                    if (key === 'gba:emerald-slot1.sav' || key === 'draft:notepad') renderScenario();
+                    if (
+                        (currentNs === 'demo-vault' && (key === 'gba:emerald-slot1.sav' || key === 'draft:notepad' || key === 'cache:weather')) ||
+                        ((currentNs === 'room-games' || currentNs === 'room-notes') && currentScenario === 'backup')
+                    ) {
+                        renderScenario();
+                    }
                 };
 
                 actions.append(viewBtn, delBtn);
@@ -1741,7 +1888,7 @@
                 listEl.appendChild(row);
             }
         } catch (err) {
-            toast(err.message || 'Storage error');
+            toast(`${err.code || 'ERROR'}: ${err.message || 'Storage error'}`);
         }
     }
 
@@ -1770,9 +1917,12 @@
         let val = raw;
         try { val = JSON.parse(raw); } catch {}
         try {
-            await vault.set(key, val, getTtlOpt());
-            toast(lang === 'zh' ? `已写入：${key}` : `Saved: ${key}`);
+            await getInspectorStore().set(key, val, getTtlOpt());
+            toast(lang === 'zh' ? `已写入 [${currentNs}]：${key}` : `Saved to [${currentNs}]: ${key}`);
             refreshInspector();
+            if (currentScenario === 'backup' && (currentNs === 'room-games' || currentNs === 'room-notes')) {
+                renderScenario();
+            }
         } catch (err) {
             toast(`${err.code || 'ERROR'}: ${err.message}`);
         }
@@ -1786,7 +1936,7 @@
         if (!file) return;
         const key = `file:${file.name}`;
         try {
-            await vault.set(key, file, getTtlOpt());
+            await getInspectorStore().set(key, file, getTtlOpt());
             toast(lang === 'zh' ? `已存入文件：${file.name} (${formatBytes(file.size)})` : `Stored file: ${file.name}`);
             refreshInspector();
         } catch (err) {
@@ -1794,20 +1944,27 @@
         }
     };
 
+    document.getElementById('nsSelect').onchange = (e) => {
+        currentNs = e.target.value;
+        refreshInspector();
+    };
+
     document.getElementById('driverSelect').onchange = (e) => {
-        vault = createStore({ name: 'demo-vault', driver: e.target.value });
+        cacheExpireAt = 0;
+        clearInterval(ttlTimer);
+        rebuildStores(e.target.value);
         refreshInspector();
         renderScenario();
     };
 
     document.getElementById('pruneBtn').onclick = async () => {
-        const n = await vault.prune();
+        const n = await getInspectorStore().prune();
         toast(lang === 'zh' ? `已清理 ${n} 条过期数据` : `Pruned ${n} expired entries`);
         refreshInspector();
     };
 
     document.getElementById('exportBtn').onclick = async () => {
-        const snap = await vault.exportAll();
+        const snap = await getInspectorStore().exportAll();
         const blob = new Blob([JSON.stringify(snap, null, 2)], { type: 'application/json' });
         const a = document.createElement('a');
         a.href = URL.createObjectURL(blob);
@@ -1825,7 +1982,7 @@
         if (!file) return;
         try {
             const snap = JSON.parse(await file.text());
-            const res = await vault.importAll(snap);
+            const res = await getInspectorStore().importAll(snap);
             toast(lang === 'zh' ? `已导入 ${res.imported} 条（跳过 ${res.skipped} 条）` : `Imported +${res.imported} (${res.skipped} skipped)`);
             refreshInspector();
             renderScenario();
@@ -1835,10 +1992,12 @@
     };
 
     document.getElementById('clearBtn').onclick = async () => {
-        await vault.clear();
-        cacheExpireAt = 0;
-        clearInterval(ttlTimer);
-        toast(lang === 'zh' ? '已清空当前房间' : 'Cleared current room');
+        await getInspectorStore().clear();
+        if (currentNs === 'demo-vault') {
+            cacheExpireAt = 0;
+            clearInterval(ttlTimer);
+        }
+        toast(lang === 'zh' ? `已清空房间：${currentNs}` : `Cleared room: ${currentNs}`);
         refreshInspector();
         renderScenario();
     };
